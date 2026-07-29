@@ -16,7 +16,8 @@
       "adaptiveIcon": {
         "backgroundColor": "#000000"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.blockclub.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"

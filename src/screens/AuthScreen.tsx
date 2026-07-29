@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,32 +8,83 @@ import {
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
-} from 'react-native';
-import colors from '../theme/colors';
+  ActivityIndicator,
+} from "react-native";
+import colors from "../theme/colors";
+import { useAuth } from "../auth/authContext";
 
-type AuthScreenProps = {
-  onLogin: () => void;
-};
+type Mode = "login" | "register";
 
-/**
- * Static / test auth screen for Block Club.
- * TODO: Replace with real backend auth when ready.
- * For now, any input (or empty) followed by pressing the login button
- * will authenticate as the hardcoded test user.
- */
-const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const handleLogin = () => {
-    // TODO: Connect real auth backend. Currently accepts any input.
-    onLogin();
+const AuthScreen: React.FC = () => {
+  const { login, register, isLoading } = useAuth();
+
+  const [mode, setMode] = useState<Mode>("login");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const validate = (): string | null => {
+    if (mode === "register") {
+      if (!firstName.trim()) return "Please enter your first name.";
+      if (!lastName.trim()) return "Please enter your last name.";
+    }
+    if (!email.trim()) return "Please enter your email.";
+    if (!EMAIL_REGEX.test(email.trim()))
+      return "Please enter a valid email address.";
+    if (!password) return "Please enter your password.";
+    if (password.length < 6) return "Password must be at least 6 characters.";
+    return null;
+  };
+
+  const clearError = () => {
+    if (error) setError(null);
+  };
+
+  const handleSubmit = async () => {
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setError(null);
+    const trimmedEmail = email.trim();
+
+    try {
+      if (mode === "register") {
+        await register(
+          firstName.trim(),
+          lastName.trim(),
+          trimmedEmail,
+          password,
+        );
+      } else {
+        await login(trimmedEmail, password);
+      }
+      // No manual navigation needed — AuthProvider's isAuthenticated flips to
+      // true once tokens are set, and AppContent swaps in AppNavigator.
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
+    }
+  };
+
+  const toggleMode = () => {
+    setError(null);
+    setMode((prev) => (prev === "login" ? "register" : "login"));
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.container}
       >
         <View style={styles.content}>
@@ -47,29 +98,93 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
 
           {/* Form */}
           <View style={styles.form}>
+            {mode === "register" && (
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder="First name"
+                  placeholderTextColor={colors.textSecondary}
+                  value={firstName}
+                  onChangeText={(text) => {
+                    setFirstName(text);
+                    clearError();
+                  }}
+                  autoCapitalize="words"
+                  editable={!isLoading}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Last name"
+                  placeholderTextColor={colors.textSecondary}
+                  value={lastName}
+                  onChangeText={(text) => {
+                    setLastName(text);
+                    clearError();
+                  }}
+                  autoCapitalize="words"
+                  editable={!isLoading}
+                />
+              </>
+            )}
+
             <TextInput
               style={styles.input}
               placeholder="Email"
               placeholderTextColor={colors.textSecondary}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(text) => {
+                setEmail(text);
+                clearError();
+              }}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              editable={!isLoading}
             />
             <TextInput
               style={styles.input}
               placeholder="Password"
               placeholderTextColor={colors.textSecondary}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(text) => {
+                setPassword(text);
+                clearError();
+              }}
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
+              editable={!isLoading}
             />
 
-            <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-              <Text style={styles.loginButtonText}>Log in</Text>
+            {error && <Text style={styles.errorText}>{error}</Text>}
+
+            <TouchableOpacity
+              style={[
+                styles.loginButton,
+                isLoading && styles.loginButtonDisabled,
+              ]}
+              onPress={handleSubmit}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={colors.textPrimary} />
+              ) : (
+                <Text style={styles.loginButtonText}>
+                  {mode === "login" ? "Log in" : "Create account"}
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.toggleButton}
+              onPress={toggleMode}
+              disabled={isLoading}
+            >
+              <Text style={styles.toggleButtonText}>
+                {mode === "login"
+                  ? "Don't have an account? Sign up"
+                  : "Already have an account? Log in"}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -90,10 +205,10 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 24,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   logoContainer: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 48,
   },
   logoCircle: {
@@ -101,19 +216,19 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 20,
     backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
   },
   logoText: {
     color: colors.textPrimary,
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   brandName: {
     color: colors.textPrimary,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   form: {
     gap: 14,
@@ -128,17 +243,34 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 16,
   },
+  errorText: {
+    color: "#ff4d4f",
+    fontSize: 13,
+    marginTop: -4,
+  },
   loginButton: {
     backgroundColor: colors.accent,
     borderRadius: 14,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 8,
+  },
+  loginButtonDisabled: {
+    opacity: 0.6,
   },
   loginButtonText: {
     color: colors.textPrimary,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
+  },
+  toggleButton: {
+    alignItems: "center",
+    marginTop: 4,
+    paddingVertical: 8,
+  },
+  toggleButtonText: {
+    color: colors.textSecondary,
+    fontSize: 14,
   },
 });
 

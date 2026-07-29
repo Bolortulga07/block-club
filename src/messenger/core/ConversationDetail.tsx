@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -13,33 +13,33 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+} from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import MessengerContext from './context';
-import { messengerTheme } from './messengerTheme';
-import { buildChatRows } from './utils/messages';
-import { isBotMessage } from './utils/bot';
-import { getAttachmentUrl } from './utils/endpoints';
-import { InitialMessage } from './constants';
-import { MESSENGER_STORAGE_KEYS } from './storage/keys';
-import { useConversationDetail } from './hooks/useConversationDetail';
-import { useTypingStatus } from './hooks/useTypingStatus';
-import { useReadMarker } from './hooks/useReadMarker';
-import { BrainIcon, BackIcon } from './components/Icons';
-import DateSeparator from './components/DateSeparator';
-import InputTools from './components/InputTools';
-import Message from './components/Message';
-import TypingIndicator from './components/TypingIndicator';
-import WelcomeMessage from './components/WelcomeMessage';
-import type { ErxesAttachment, ErxesUser } from './types/public';
+import MessengerContext from "./context";
+import { messengerTheme } from "./messengerTheme";
+import { buildChatRows } from "./utils/messages";
+import { isBotMessage } from "./utils/bot";
+import { getAttachmentUrl } from "./utils/endpoints";
+import { InitialMessage } from "./constants";
+import { MESSENGER_STORAGE_KEYS } from "./storage/keys";
+import { useConversationDetail } from "./hooks/useConversationDetail";
+import { useTypingStatus } from "./hooks/useTypingStatus";
+import { useReadMarker } from "./hooks/useReadMarker";
+import { BrainIcon, BackIcon } from "./components/Icons";
+import DateSeparator from "./components/DateSeparator";
+import InputTools from "./components/InputTools";
+import Message from "./components/Message";
+import TypingIndicator from "./components/TypingIndicator";
+import WelcomeMessage from "./components/WelcomeMessage";
+import type { ErxesAttachment, ErxesUser } from "./types/public";
 
 const isDarkHexColor = (color?: string): boolean => {
   if (!color) {
     return false;
   }
   const normalized = color.trim().toLowerCase();
-  if (normalized === 'black') {
+  if (normalized === "black") {
     return true;
   }
   if (!/^#[0-9a-f]{6}$/.test(normalized)) {
@@ -53,20 +53,20 @@ const isDarkHexColor = (color?: string): boolean => {
 };
 
 const initialsOf = (name?: string): string => {
-  const display = (name || '').trim();
+  const display = (name || "").trim();
   if (!display) {
-    return 'S';
+    return "S";
   }
   const parts = display.split(/\s+/);
-  const first = parts[0]?.charAt(0) || '';
-  const last = parts[1]?.charAt(0) || '';
+  const first = parts[0]?.charAt(0) || "";
+  const last = parts[1]?.charAt(0) || "";
   const out = `${first}${last}`.toUpperCase();
-  return out || 'S';
+  return out || "S";
 };
 
 const findAgent = (
   participated: ErxesUser[] | undefined,
-  supporters: ErxesUser[] | undefined
+  supporters: ErxesUser[] | undefined,
 ): ErxesUser | null => {
   if (participated && participated.length > 0) {
     return participated[0];
@@ -85,20 +85,20 @@ const ConversationDetail = () => {
   // return null after the hooks below.
   const bgColor = ctx?.bgColor ?? messengerTheme.colors.primary;
   const textColor = ctx?.textColor ?? messengerTheme.colors.primaryForeground;
-  const backgroundColor = ctx?.backgroundColor ?? messengerTheme.colors.background;
-  const integrationId = ctx?.integrationId ?? '';
+  const backgroundColor =
+    ctx?.backgroundColor ?? messengerTheme.colors.background;
+  const integrationId = ctx?.integrationId ?? "";
   const customerId = ctx?.customerId ?? null;
   const visitorId = ctx?.visitorId ?? null;
   const greetings = ctx?.greetings;
   const conversationId = ctx?.conversationId ?? null;
   const hideConversationHeader = ctx?.hideConversationHeader ?? false;
-  const disableKeyboardAvoidingView =
-    ctx?.disableKeyboardAvoidingView ?? false;
+  const disableKeyboardAvoidingView = ctx?.disableKeyboardAvoidingView ?? false;
   const avatarSource = ctx?.avatarSource;
-  const subDomain = ctx?.subDomain ?? '';
+  const subDomain = ctx?.subDomain ?? "";
   const brand = ctx?.brand;
 
-  const markRead = useReadMarker(() => {});
+  const markRead = useReadMarker(useCallback(() => {}, []));
   const isBotTyping = useTypingStatus(conversationId);
 
   const { messages, sending, detail, isInitialLoading, send } =
@@ -123,7 +123,7 @@ const ConversationDetail = () => {
 
   const lastAgent = useMemo<ErxesUser | null>(() => {
     const fromMessages = messages.find(
-      (m) => !m?.customerId && !m?.fromBot && m?.user
+      (m) => !m?.customerId && !m?.fromBot && m?.user,
     );
     return (
       fromMessages?.user ||
@@ -138,7 +138,7 @@ const ConversationDetail = () => {
     const chronological = [...messages].reverse();
     const rows = buildChatRows(
       chronological,
-      greetings?.messages?.welcome || InitialMessage.WELCOME
+      greetings?.messages?.welcome || InitialMessage.WELCOME,
     );
     return [...rows].reverse();
   }, [messages, greetings]);
@@ -160,10 +160,10 @@ const ConversationDetail = () => {
   }
 
   const renderItem = ({ item }: { item: (typeof invertedRows)[number] }) => {
-    if (item.type === 'welcome') {
+    if (item.type === "welcome") {
       return <WelcomeMessage content={item.content} />;
     }
-    if (item.type === 'date') {
+    if (item.type === "date") {
       return <DateSeparator label={item.label} />;
     }
     return (
@@ -242,11 +242,13 @@ const ConversationDetail = () => {
         />
       ) : null}
       {disableKeyboardAvoidingView ? (
-        <View style={[styles.chatArea, { backgroundColor }]}>{chatContent}</View>
+        <View style={[styles.chatArea, { backgroundColor }]}>
+          {chatContent}
+        </View>
       ) : (
         <KeyboardAvoidingView
           style={[styles.chatArea, { backgroundColor }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={0}
         >
           {chatContent}
@@ -271,27 +273,27 @@ const CompactStatusBar = ({
   avatarSource,
 }: {
   agent: ErxesUser | null;
-  brand: import('./types/public').ErxesBrand | undefined;
+  brand: import("./types/public").ErxesBrand | undefined;
   backgroundColor: string;
   bgColor: string;
   isAiActive: boolean;
   isOnline?: boolean;
   subDomain: string;
-  avatarSource?: import('react-native').ImageSourcePropType;
+  avatarSource?: import("react-native").ImageSourcePropType;
 }) => {
   const dark = isDarkHexColor(backgroundColor);
-  const surfaceColor = dark ? '#111113' : '#FFFFFF';
-  const borderColor = dark ? '#24242A' : messengerTheme.colors.border;
-  const titleColor = dark ? '#F4F4F5' : messengerTheme.colors.text;
-  const subtitleColor = dark ? '#A6A6B0' : messengerTheme.colors.mutedText;
+  const surfaceColor = dark ? "#111113" : "#FFFFFF";
+  const borderColor = dark ? "#24242A" : messengerTheme.colors.border;
+  const titleColor = dark ? "#F4F4F5" : messengerTheme.colors.text;
+  const subtitleColor = dark ? "#A6A6B0" : messengerTheme.colors.mutedText;
   const title = isAiActive
-    ? 'AI agent'
-    : agent?.details?.fullName || brand?.name || 'Support';
+    ? "AI agent"
+    : agent?.details?.fullName || brand?.name || "Support";
   const subtitle = isAiActive
-    ? 'Automated · replies instantly'
+    ? "Automated · replies instantly"
     : isOnline
-      ? 'Online · usually replies in a few minutes'
-      : 'Usually replies in a few minutes';
+      ? "Online · usually replies in a few minutes"
+      : "Usually replies in a few minutes";
 
   const avatarUri = agent?.details?.avatar
     ? getAttachmentUrl(agent.details.avatar, subDomain)
@@ -304,7 +306,10 @@ const CompactStatusBar = ({
     >
       {isAiActive ? (
         <View style={[styles.statusAiAvatar, { backgroundColor: bgColor }]}>
-          <BrainIcon color={messengerTheme.colors.primaryForeground} size={22} />
+          <BrainIcon
+            color={messengerTheme.colors.primaryForeground}
+            size={22}
+          />
         </View>
       ) : agent ? (
         <View style={styles.statusAvatarWrap}>
@@ -371,31 +376,36 @@ const Header = ({
   avatarSource,
   isLastMessageFromBot,
 }: {
-  brand?: import('./types/public').ErxesBrand;
+  brand?: import("./types/public").ErxesBrand;
   bgColor: string;
   textColor: string;
   users?: ErxesUser[];
   supporters?: ErxesUser[];
   isOnline?: boolean;
   subDomain: string;
-  avatarSource?: import('react-native').ImageSourcePropType;
+  avatarSource?: import("react-native").ImageSourcePropType;
   isLastMessageFromBot: boolean;
 }) => {
   const ctx = useContext(MessengerContext);
   if (!ctx) {
     return null;
   }
-  const { onBack, setConversationId, setShow, showWidget, startNewConversation } =
-    ctx;
+  const {
+    onBack,
+    setConversationId,
+    setShow,
+    showWidget,
+    startNewConversation,
+  } = ctx;
 
   const agent = findAgent(users, supporters);
   const title = isLastMessageFromBot
-    ? 'AI agent'
-    : agent?.details?.fullName || brand?.name || 'Support';
+    ? "AI agent"
+    : agent?.details?.fullName || brand?.name || "Support";
   const subtitle = isLastMessageFromBot
-    ? 'Automated · replies instantly'
+    ? "Automated · replies instantly"
     : agent
-      ? 'usually replies in a few minutes'
+      ? "usually replies in a few minutes"
       : null;
 
   const avatarUri = agent?.details?.avatar
@@ -404,7 +414,7 @@ const Header = ({
   const uploadedAvatar = avatarUri ? { uri: avatarUri } : avatarSource;
 
   const androidTop =
-    Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0;
+    Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
 
   const handleBack = async () => {
     try {
@@ -413,7 +423,7 @@ const Header = ({
       // ignore
     }
     if (startNewConversation) {
-      setConversationId('');
+      setConversationId("");
       if (showWidget) {
         setShow?.(true);
       } else {
@@ -472,7 +482,7 @@ const Header = ({
             {title}
             {isLastMessageFromBot ? (
               <Text style={[styles.headerAiBadge, { color: textColor }]}>
-                {' '}
+                {" "}
                 AI
               </Text>
             ) : null}
@@ -502,8 +512,8 @@ const styles = StyleSheet.create({
   },
   fullCenter: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: messengerTheme.colors.background,
   },
   contentStyle: {
@@ -522,8 +532,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: messengerTheme.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: messengerTheme.spacing.sm,
     paddingVertical: messengerTheme.spacing.sm,
   },
@@ -531,13 +541,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   statusAiAvatarText: {
     color: messengerTheme.colors.primaryForeground,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   statusAvatarWrap: { width: 40, height: 40 },
   statusAvatar: {
@@ -546,11 +556,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   statusAvatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   statusOnlineDot: {
-    position: 'absolute',
+    position: "absolute",
     right: -1,
     bottom: -1,
     width: 12,
@@ -558,14 +568,14 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: messengerTheme.colors.online,
     borderWidth: 2,
-    borderColor: '#111113',
+    borderColor: "#111113",
   },
   statusTextWrap: {
     flex: 1,
     marginLeft: messengerTheme.spacing.sm,
   },
-  statusTitleRow: { flexDirection: 'row', alignItems: 'center' },
-  statusTitle: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
+  statusTitleRow: { flexDirection: "row", alignItems: "center" },
+  statusTitle: { flexShrink: 1, fontSize: 14, fontWeight: "700" },
   statusAiBadge: {
     marginLeft: 5,
     paddingHorizontal: 5,
@@ -573,11 +583,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  statusAiBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  statusAiBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: "800" },
   statusSubtitle: { marginTop: 2, fontSize: 12 },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: messengerTheme.spacing.md,
     paddingBottom: messengerTheme.spacing.md,
     paddingTop: 6,
@@ -586,9 +596,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.16)",
   },
   avatarWrap: { marginLeft: messengerTheme.spacing.md },
   headerBotAvatar: {
@@ -597,10 +607,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginLeft: messengerTheme.spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.35)',
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "rgba(255,255,255,0.35)",
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatar: {
     width: 36,
@@ -608,12 +618,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   avatarFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  avatarFallbackText: { fontSize: 13, fontWeight: '700' },
+  avatarFallbackText: { fontSize: 13, fontWeight: "700" },
   onlineDot: {
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     bottom: 0,
     width: 11,
@@ -626,16 +636,16 @@ const styles = StyleSheet.create({
   headerTextWrap: { flex: 1, marginLeft: messengerTheme.spacing.md },
   headerTitle: {
     color: messengerTheme.colors.primaryForeground,
-    fontWeight: '600',
+    fontWeight: "600",
     fontSize: 16,
   },
   headerAiBadge: {
     color: messengerTheme.colors.primaryForeground,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   headerSubtitle: {
-    color: 'rgba(255,255,255,0.65)',
+    color: "rgba(255,255,255,0.65)",
     fontSize: 12,
     marginTop: 1,
   },

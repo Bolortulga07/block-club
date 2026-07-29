@@ -15,13 +15,14 @@
  *   widgetsConversationDetail query, widgetsInsertMessage mutation.
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useMemo, useState } from "react";
+import { StatusBar } from "expo-status-bar";
 
-import { ERXES_CONFIG } from '../config/erxes';
-import ConversationScreen from '../messenger/host/ConversationScreen';
-import Header from '../components/Header';
-import ConversationDrawer from '../components/ConversationDrawer';
+import { ERXES_CONFIG } from "../config/erxes";
+import ConversationScreen from "../messenger/host/ConversationScreen";
+import Header from "../components/Header";
+import ConversationDrawer from "../components/ConversationDrawer";
+import ProfileScreen from "../screens/ProfileScreen";
 
 type AppNavigatorProps = {
   onLogout: () => void;
@@ -31,6 +32,7 @@ type AppNavigatorProps = {
  * Navigation model:
  * - `selectedId` — conversation the user tapped in the drawer (existing chat).
  * - `newChatNonce` — a changing value that forces a fresh/blank conversation.
+ * - `profileVisible` — whether the ProfileScreen is shown over the messenger.
  * - The host ConversationScreen drives sdkRef.openConversation(id) /
  *   sdkRef.startNewConversation() based on these via its internal useEffect.
  */
@@ -39,8 +41,9 @@ const AppNavigator: React.FC<AppNavigatorProps> = ({ onLogout }) => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const [newChatNonce, setNewChatNonce] = useState<number | undefined>(
-    undefined
+    undefined,
   );
+  const [profileVisible, setProfileVisible] = useState(false);
 
   const handleMenuPress = useCallback(() => setDrawerVisible(true), []);
   const handleDrawerClose = useCallback(() => setDrawerVisible(false), []);
@@ -69,11 +72,36 @@ const AppNavigator: React.FC<AppNavigatorProps> = ({ onLogout }) => {
     // TODO: Wire QR code or member grid action
   }, []);
 
+  // Open the profile screen from the drawer's account card
+  const handleOpenProfile = useCallback(() => {
+    setDrawerVisible(false);
+    setProfileVisible(true);
+  }, []);
+
+  // Back button on ProfileScreen returns to the messenger
+  const handleProfileBack = useCallback(() => {
+    setProfileVisible(false);
+  }, []);
+
   // Render the Block Club header above the conversation
   const renderHeader = useMemo(
-    () => () => <Header onMenuPress={handleMenuPress} onQRPress={handleQRPress} />,
-    [handleMenuPress, handleQRPress]
+    () => () => (
+      <Header
+        onMenuPress={handleMenuPress}
+        onNotificationPress={handleQRPress}
+      />
+    ),
+    [handleMenuPress, handleQRPress],
   );
+
+  if (profileVisible) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <ProfileScreen onBackPress={handleProfileBack} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -107,6 +135,7 @@ const AppNavigator: React.FC<AppNavigatorProps> = ({ onLogout }) => {
         onLogout={handleLogout}
         onStartNew={handleStartNew}
         onOpenConversation={handleOpenConversation}
+        onOpenProfile={handleOpenProfile}
       />
     </>
   );
